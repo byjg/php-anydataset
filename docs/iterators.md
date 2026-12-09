@@ -234,13 +234,12 @@ Use `toArray()` with specific field names to extract only the data you need, red
 use ByJG\AnyDataset\Core\AnyDataset;
 
 $dataset = new AnyDataset($data);
-$iterator = $dataset->getIterator();
 
 // Get all data as an array of associative arrays
-$allData = $iterator->toArray();
+$allData = $dataset->getIterator()->toArray();
 
-// Get only specific fields
-$namesAndAges = $iterator->toArray(['name', 'age']);
+// Get only specific fields (a new iterator: the one above has no more rows)
+$namesAndAges = $dataset->getIterator()->toArray(['name', 'age']);
 ```
 
 ### Getting the underlying entities (objects)

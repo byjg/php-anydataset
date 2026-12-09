@@ -66,6 +66,10 @@ The `IteratorFilter` class provides the following methods:
 
 For more complex queries, you can use the `and`, `or`, `startGroup`, and `endGroup` methods to combine conditions.
 
+The conditions follow the SQL rules: `and` binds tighter than `or`, so `a and b or c` is `(a and b) or c`.
+A group (`startGroup` ... `endGroup`) that comes after another condition is joined to it with `and`.
+The same rules apply when the filter runs in memory and when it is translated to SQL or XPath.
+
 ### Example: Simple AND/OR Conditions
 
 ```php
@@ -98,6 +102,19 @@ $filter->endGroup();
 $filter->and('field2', Relation::Equal, 20);
 
 $iterator = $dataset->getIterator($filter);
+```
+
+The group can also come after the condition. This gives the same result:
+
+```php
+<?php
+$filter = new IteratorFilter();
+$filter->and('field2', Relation::Equal, 20);
+$filter->startGroup('field', Relation::Equal, 10);
+$filter->or('field', Relation::Equal, 2);
+$filter->endGroup();
+
+// field2 = 20 AND (field = 10 OR field = 2)
 ```
 
 ### Example: NULL Checking

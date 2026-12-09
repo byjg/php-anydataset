@@ -116,15 +116,18 @@ $dataset->sort('id');
 <?php
 use ByJG\AnyDataset\Core\AnyDataset;
 
-$dataset = new AnyDataset();
+$dataset = new AnyDataset('data');
 $dataset->appendRow(['id' => 1, 'name' => 'John']);
 
-// Save to the file specified in constructor
+// Save to the file specified in constructor (data.anydata.xml)
 $dataset->save();
 
 // Or save to a different file
 $dataset->save('new_data.anydata.xml');
 ```
+
+A dataset created without a filename has no file to save to: `save()` without an argument throws
+`DatabaseException`.
 
 ## Iterating Through Data
 
@@ -213,18 +216,9 @@ $xml = $dataset->xml();
 echo $xml;
 ```
 
-This will output:
+This will output (on one line, without indentation):
 
 ```xml
 <?xml version="1.0" encoding="utf-8"?>
-<anydataset>
-    <row>
-        <field name="id">1</field>
-        <field name="name">John</field>
-    </row>
-    <row>
-        <field name="id">2</field>
-        <field name="name">Mary</field>
-    </row>
-</anydataset>
+<anydataset><row><field name="id">1</field><field name="name">John</field></row><row><field name="id">2</field><field name="name">Mary</field></row></anydataset>
 ``` 

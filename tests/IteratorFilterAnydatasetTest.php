@@ -5,6 +5,7 @@ namespace Tests;
 use ByJG\AnyDataset\Core\AnyDataset;
 use ByJG\AnyDataset\Core\Enum\Relation;
 use ByJG\AnyDataset\Core\IteratorFilter;
+use ByJG\AnyDataset\Core\IteratorFilterFormatter;
 use ByJG\AnyDataset\Core\Row;
 use PHPUnit\Framework\TestCase;
 
@@ -286,4 +287,75 @@ class IteratorFilterAnydatasetTest extends TestCase
         $this->assertEquals([$row3], $anydataset->getIterator($this->object)->toArray());
     }
 
+
+    private function ids(array $rows): array
+    {
+        return array_map(fn($row) => $row->get('id'), $rows);
+    }
+
+    public function testAndBindsTighterThanOr()
+    {
+        $collection = [
+            Row::factory(['id' => 1, 'field1' => 10, 'field2' => 30, 'field3' => 'x']),
+            Row::factory(['id' => 2, 'field1' => 5, 'field2' => 0, 'field3' => 'a test']),
+            Row::factory(['id' => 3, 'field1' => 10, 'field2' => 0, 'field3' => 'x']),
+        ];
+
+        // (field1 = 10 AND field2 > 20) OR field3 contains 'test'
+        $this->object->and('field1', Relation::Equal, 10);
+        $this->object->and('field2', Relation::GreaterThan, 20);
+        $this->object->or('field3', Relation::Contains, 'test');
+        $this->assertEquals([1, 2], $this->ids($this->object->match($collection)));
+
+        // field3 contains 'test' OR (field1 = 10 AND field2 > 20)
+        $this->object = new IteratorFilter();
+        $this->object->and('field3', Relation::Contains, 'test');
+        $this->object->or('field1', Relation::Equal, 10);
+        $this->object->and('field2', Relation::GreaterThan, 20);
+        $this->assertEquals([1, 2], $this->ids($this->object->match($collection)));
+    }
+
+    public function testGroupFollowedByAnd()
+    {
+        $collection = [
+            Row::factory(['id' => 1, 'field' => 10, 'field2' => 20]),
+            Row::factory(['id' => 2, 'field' => 2, 'field2' => 20]),
+            Row::factory(['id' => 3, 'field' => 2, 'field2' => 99]),
+            Row::factory(['id' => 4, 'field' => 7, 'field2' => 20]),
+        ];
+
+        // (field = 10 OR field = 2) AND field2 = 20
+        $this->object->startGroup('field', Relation::Equal, 10);
+        $this->object->or('field', Relation::Equal, 2);
+        $this->object->endGroup();
+        $this->object->and('field2', Relation::Equal, 20);
+        $this->assertEquals([1, 2], $this->ids($this->object->match($collection)));
+
+        // field2 = 20 AND (field = 10 OR field = 2)
+        $this->object = new IteratorFilter();
+        $this->object->and('field2', Relation::Equal, 20);
+        $this->object->startGroup('field', Relation::Equal, 10);
+        $this->object->or('field', Relation::Equal, 2);
+        $this->object->endGroup();
+        $this->assertEquals([1, 2], $this->ids($this->object->match($collection)));
+
+        // (field = 7) OR (field = 2 AND field2 = 99)
+        $this->object = new IteratorFilter();
+        $this->object->and('field', Relation::Equal, 7);
+        $this->object->or('field', Relation::Equal, 2);
+        $this->object->and('field2', Relation::Equal, 99);
+        $this->assertEquals([3, 4], $this->ids($this->object->match($collection)));
+    }
+
+    public function testFormatGroupAfterCondition()
+    {
+        $this->object->and('field2', Relation::Equal, 20);
+        $this->object->startGroup('field', Relation::Equal, 10);
+        $this->object->or('field', Relation::Equal, 2);
+        $this->object->endGroup();
+        $this->assertEquals(
+            "%field2 == 20 and (%field == 10 or %field == 2)",
+            $this->object->format(new IteratorFilterFormatter())
+        );
+    }
 }

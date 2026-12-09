@@ -40,7 +40,8 @@ The `RowValidator` class provides the following validation methods:
 
 When you call the `validate()` method, the validator checks all the defined validations against the provided `Row` object:
 
-1. For each field with validations defined, it runs all applicable validation checks
+1. For each field with validations defined, it runs all applicable validation checks. A field can have
+   several rules (required, numeric, regex, custom); calling the same rule again for a field replaces it
 2. If a validation fails, an error message is added to the result array
 3. The method returns an array of error messages (empty if all validations pass)
 

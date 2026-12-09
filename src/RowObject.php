@@ -20,13 +20,13 @@ class RowObject implements RowInterface
     #[\Override]
     public function get(string $name): mixed
     {
-        if (property_exists($this->entity, $name)) {
-            return $this->entity->$name;
-        }
-
         if (method_exists($this->entity, "get$name")) {
             $name = "get$name";
             return $this->entity->$name();
+        }
+
+        if (property_exists($this->entity, $name)) {
+            return $this->entity->$name;
         }
 
         return null;
@@ -39,14 +39,14 @@ class RowObject implements RowInterface
             throw new \InvalidArgumentException("Append is not supported for object");
         }
 
-        if (property_exists($this->entity, $name)) {
-            $this->entity->$name = $value;
-            return;
-        }
-
         if (method_exists($this->entity, "set$name")) {
             $name = "set$name";
             $this->entity->$name($value);
+            return;
+        }
+
+        if (property_exists($this->entity, $name)) {
+            $this->entity->$name = $value;
             return;
         }
 

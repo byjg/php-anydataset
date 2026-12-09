@@ -23,8 +23,8 @@ The `Row` object implements the following methods:
 | `set($field, $value)`                   | Set the value of the field.                                                               |
 | `set($field, $value, $append)`          | Set the value of the field. If append == true, it will add the value to the current field |
 | `unset($field)`                         | Remove the field from the row.                                                            |
-| `replace($field, $oldValue, $newValue)` | Replace the value of the field. If $oldValue is not set, nothing is changed.              |
-| `toArray($fields = null)`               | Convert the row to an array. If $fields is provided, only those fields will be returned.  |
+| `replace($field, $oldValue, $newValue)` | Replace the value of the field. If $oldValue or the field is not set, nothing is changed. |
+| `toArray($fields = [])`                 | Convert the row to an array. If $fields is provided, only those fields will be returned.  |
 | `entity()`                              | Return the entity object used to store the row contents.                                  |
 
 ## Example
@@ -79,8 +79,8 @@ $row->set('tags', 'database', true); // Appends 'database' to tags, making it an
 This implementation is used when you provide an object. It uses the object's properties and getter/setter methods to access values.
 
 Key features:
-- Automatically uses getter/setter methods if they exist (e.g., `getName()`, `setName()`)
-- Falls back to direct property access if methods don't exist
+- Uses the getter/setter methods first, if they exist (e.g., `getName()`, `setName()`), so private properties work
+- Falls back to direct property access if the methods don't exist
 - Does not support appending, unsetting specific values, or replacing specific values
 
 ```php

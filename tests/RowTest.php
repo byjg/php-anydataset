@@ -160,6 +160,16 @@ class RowTest extends TestCase
         $this->assertEquals(null, $this->object->get('field2'));
     }
 
+    public function testRemoveFieldNameValueMissingField()
+    {
+        $this->fill();
+        $before = $this->object->toArray();
+
+        // Like PHP's unset(), removing a value from a field the row does not have is a no-op
+        $this->object->unset('missing', 20);
+        $this->assertEquals($before, $this->object->toArray());
+    }
+
     public function testSetFieldValue()
     {
         $this->fill();
@@ -175,6 +185,15 @@ class RowTest extends TestCase
 
         $this->object->replace('field1', 20, 190);
         $this->assertEquals(array(10, 190, 30), $this->object->get('field1'));
+    }
+
+    public function testReplaceMissingField()
+    {
+        $this->object->set('field1', 10);
+
+        $this->object->replace('field2', null, 20);
+
+        $this->assertSame(['field1' => 10], $this->object->toArray());
     }
 
     public function testGetDomObject()
@@ -193,6 +212,24 @@ class RowTest extends TestCase
         $formatter = (new XmlFormatter($this->object))->raw();
 
         $this->assertEquals($dom->DOMNode(), $formatter);
+    }
+
+    public function testGetXmlText()
+    {
+        $this->fill();
+
+        $formatter = new XmlFormatter($this->object);
+
+        $this->assertEquals(
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n"
+            . "<row>"
+            . "<field name=\"field1\">10</field>"
+            . "<field name=\"field1\">20</field>"
+            . "<field name=\"field1\">30</field>"
+            . "<field name=\"field2\">40</field>"
+            . "</row>\n",
+            $formatter->toText()
+        );
     }
 
     public function testGetJson()
@@ -333,5 +370,46 @@ class RowTest extends TestCase
             "field1" => "value1",
             "field3" => "value3" 
         ], $iterator);
+    }
+
+    public function testConstructor_ModelPrivatePropertiesWithGetters()
+    {
+        $model = new class(1, 'John') {
+            public function __construct(private int $id, private string $name)
+            {
+            }
+
+            public function getId(): int
+            {
+                return $this->id;
+            }
+
+            public function setId(int $id): void
+            {
+                $this->id = $id;
+            }
+
+            public function getName(): string
+            {
+                return $this->name;
+            }
+
+            public function setName(string $name): void
+            {
+                $this->name = $name;
+            }
+        };
+
+        $sr = new Row($model);
+
+        $this->assertSame(1, $sr->get('id'));
+        $this->assertSame('John', $sr->get('name'));
+
+        $sr->set('name', 'Mary');
+        $this->assertSame('Mary', $sr->get('name'));
+        $this->assertSame('Mary', $model->getName());
+
+        $model->setId(20);
+        $this->assertSame(20, $sr->get('id'));
     }
 }
