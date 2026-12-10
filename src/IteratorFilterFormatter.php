@@ -97,6 +97,10 @@ class IteratorFilterFormatter
 
         $first = true;
         foreach ($filters as $value) {
+            if (!$first && $value[0] == "(") {
+                // A group that follows a condition is joined to it with AND
+                $filter .= " and ";
+            }
             if (!$first || $value[0] == "(") {
                 $filter .= $value[0];
             }

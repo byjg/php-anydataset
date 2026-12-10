@@ -46,15 +46,26 @@ class XmlFormatter extends BaseFormatter
 
 
     /**
+     * @return XmlNode The anydataset document for an iterator, or the row node for a single row
+     */
+    protected function xml(): XmlNode
+    {
+        if ($this->object instanceof GenericIterator) {
+            return $this->anydatasetXml($this->object->toArray());
+        }
+        return $this->rowXml($this->object->toArray());
+    }
+
+    /**
      * @inheritDoc
      */
     #[\Override]
     public function raw(): mixed
     {
         if ($this->object instanceof GenericIterator) {
-            return $this->anydatasetXml($this->object->toArray())->DOMDocument();
+            return $this->xml()->DOMDocument();
         }
-        return $this->rowXml($this->object->toArray())->DOMNode();
+        return $this->xml()->DOMNode();
     }
 
     /**
@@ -63,6 +74,6 @@ class XmlFormatter extends BaseFormatter
     #[\Override]
     public function toText(): string|false
     {
-        return $this->raw()->saveXML();
+        return $this->xml()->DOMDocument()->saveXML();
     }
 }

@@ -24,7 +24,7 @@ class RowValidator
     protected function setProperty(array|string $fieldList, string $property, mixed $value)
     {
         foreach ((array)$fieldList as $field) {
-            $this->fieldValidator[$field] = [ $property => $value ];
+            $this->fieldValidator[$field][$property] = $value;
         }
     }
 
@@ -96,7 +96,7 @@ class RowValidator
      */
     protected function checkRegex($field, $properties, $value)
     {
-        if (isset($properties[self::REGEX]) && !empty($properties[self::REGEX]) && !preg_match($properties[self::REGEX], $value)) {
+        if (isset($properties[self::REGEX]) && !empty($properties[self::REGEX]) && !preg_match($properties[self::REGEX], (string)$value)) {
             return "Regex expression for $field doesn't match";
         }
         return null;

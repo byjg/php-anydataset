@@ -3,7 +3,6 @@
 namespace ByJG\AnyDataset\Core;
 
 use ByJG\AnyDataset\Core\Enum\Relation;
-use InvalidArgumentException;
 
 class IteratorFilter
 {
@@ -83,96 +82,51 @@ class IteratorFilter
      */
     private function evaluateRow(RowInterface $row): bool
     {
-        return $this->evaluateFilterRecursive($row, $this->filters);
+        $position = 0;
+        return $this->evaluateList($row, $position);
     }
 
     /**
-     * Recursively evaluates a list of filters against a given row
+     * Evaluates the filters from $position until the end of the list or the closing group.
+     * AND binds tighter than OR (SQL semantics): "a and b or c" is "(a and b) or c".
+     * A group that follows a condition is joined to it with AND.
      *
      * @param RowInterface $row The row to evaluate
-     * @param array $filterList List of filters in the format [operator, field, relation, value]
-     * @param string|null $previousOperator The previous logical operator (and/or)
+     * @param int $position Current position in the filter list; moved past the consumed filters
+     * @param bool|null $firstValue Value of the first condition, already evaluated (the one inside startGroup)
      * @return bool Whether the row matches the filter criteria
      */
-    private function evaluateFilterRecursive(RowInterface $row, array $filterList, ?string $previousOperator = null): bool
+    private function evaluateList(RowInterface $row, int &$position, ?bool $firstValue = null): bool
     {
-        if (empty($filterList)) {
-            return true;
-        }
+        $orResult = false;
+        $andResult = $firstValue;
 
-        $result = true;
-        $position = 0;
-        $subList = [];
-
-        foreach ($filterList as $filter) {
+        while ($position < count($this->filters)) {
+            $filter = $this->filters[$position++];
             $operator = $filter[self::OPERATOR];
 
             if ($operator == self::CLOSE_GROUP) {
-                $result = $this->handleCloseGroup($row, $subList, $previousOperator);
-                $subList = [];
-                continue;
-            }
-
-            if ($operator == self::OPEN_GROUP) {
-                $shouldReturn = $this->handleOpenGroup($filter, $result, $previousOperator, $subList);
-                if ($shouldReturn !== null) {
-                    return $shouldReturn;
-                }
-                continue;
-            }
-
-            if (!empty($subList)) {
-                $subList[] = $filter;
-                continue;
-            }
-
-            $localEval = $this->evaluateFilter($row, $filter);
-            $result = $this->applyOperatorToResult($operator, $result, $localEval, $position);
-
-            if ($position > 0 && $operator == self::AND_OPERATOR && !$result) {
                 break;
             }
 
-            $previousOperator = $operator;
-            $position++;
+            if ($operator == self::OPEN_GROUP) {
+                $value = $this->evaluateList($row, $position, $this->evaluateFilter($row, $filter));
+                $operator = self::AND_OPERATOR;
+            } else {
+                $value = $this->evaluateFilter($row, $filter);
+            }
+
+            if ($andResult === null) {
+                $andResult = $value;
+            } elseif ($operator == self::OR_OPERATOR) {
+                $orResult = $orResult || $andResult;
+                $andResult = $value;
+            } else {
+                $andResult = $andResult && $value;
+            }
         }
 
-        return $result;
-    }
-
-    /**
-     * Handle closing group by evaluating the sublist
-     *
-     * @param RowInterface $row
-     * @param array $subList
-     * @param string|null $previousOperator
-     * @return bool
-     */
-    private function handleCloseGroup(RowInterface $row, array $subList, ?string $previousOperator): bool
-    {
-        return $this->evaluateFilterRecursive($row, $subList, $previousOperator);
-    }
-
-    /**
-     * Handle opening group and check for short-circuit
-     *
-     * @param array $filter
-     * @param bool $result
-     * @param string|null &$previousOperator
-     * @param array &$subList
-     * @return bool|null Returns false if short-circuit, null otherwise
-     */
-    private function handleOpenGroup(array $filter, bool $result, ?string &$previousOperator, array &$subList): ?bool
-    {
-        $filter[self::OPERATOR] = $previousOperator ?? self::AND_OPERATOR;
-        $previousOperator = $filter[self::OPERATOR];
-
-        if ($previousOperator == self::AND_OPERATOR && $result === false) {
-            return false;
-        }
-
-        $subList[] = $filter;
-        return null;
+        return $orResult || ($andResult ?? true);
     }
 
     /**
@@ -190,32 +144,6 @@ class IteratorFilter
         $fieldValue = $this->getFieldValue($row, $field);
 
         return $this->evaluateCondition($row, $field, $relation, $value, $fieldValue);
-    }
-
-    /**
-     * Apply the operator to combine the result with the local evaluation
-     *
-     * @param string $operator
-     * @param bool $result
-     * @param bool $localEval
-     * @param int $position
-     * @return bool
-     */
-    private function applyOperatorToResult(string $operator, bool $result, bool $localEval, int $position): bool
-    {
-        if ($position == 0) {
-            return $localEval;
-        }
-
-        if ($operator == self::AND_OPERATOR) {
-            return $result && $localEval;
-        }
-
-        if ($operator == self::OR_OPERATOR) {
-            return $result || $localEval;
-        }
-
-        throw new InvalidArgumentException("Invalid operator: $operator");
     }
 
     /**

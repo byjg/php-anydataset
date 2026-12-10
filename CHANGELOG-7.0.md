@@ -1,8 +1,5 @@
 # Changelog - Version 7.0
 
-> **Status: in development.** This document tracks changes landing on the `7.0` branch.
-> Nothing here is released yet, and the contents may still change.
-
 ## Breaking Changes
 
 ### Enum cases renamed to PascalCase
@@ -116,6 +113,23 @@ foreach ($iterator as $row) {}   // no rows: get a new iterator to read them aga
   `addField()` or `removeRow()` hit the wrong row or a missing index. It now removes only that
   row; the current row keeps pointing at the same row, or at the previous one when it is the
   one removed. An index out of range is ignored.
+- `IteratorFilter` evaluated the conditions in memory from left to right: `a and b or c` dropped
+  the rows that matched only `c`, and a group followed by `and(...)` lost the group result. It now
+  follows the SQL rules: `and` binds tighter than `or`, and groups are evaluated as a unit. A group
+  that comes after a condition is joined to it with `and`; the formatters (SQL, XPath) wrote the
+  `(` with no operator before it, which was an invalid expression, and now write ` and (`.
+- `RowValidator` kept only the last rule set on a field: `requiredFields(['a'])->numericFields(['a'])`
+  checked only the number. The rules of a field now add up. A regex rule on a missing field no
+  longer raises a deprecation.
+- `RowObject` read and wrote the property before trying the getter/setter, so a model with private
+  properties and `getX()`/`setX()` failed with "Cannot access private property". The getter and
+  setter are now used first, and the property only when there is no method.
+- `XmlFormatter::toText()` on a single row failed with "Call to undefined method
+  DOMElement::saveXML()". It now returns an XML document with `<row>` as its root.
+- `RowArray::replace()` on a field that does not exist raised warnings and created the field as
+  `null`. It now does nothing.
+- `RowArray::unset()` with a value on a field that does not exist raised an "Undefined array key"
+  warning. It now does nothing, like `unset()` without a value.
 
 ## Requirements
 
@@ -126,9 +140,6 @@ foreach ($iterator as $row) {}   // no rows: get a new iterator to read them aga
 
 - `byjg/serializer` is now `^7.0`.
 - `byjg/xmlutil` is now `^7.0`.
-
-While 7.0 is unreleased these resolve to `7.0.x-dev` from each component's
-`7.0` branch, via `minimum-stability: dev` with `prefer-stable: true`.
 
 ## Toolchain
 

@@ -79,7 +79,7 @@ $dataset->appendRow(['id' => 3, 'name' => 'Paul']);
 
 ## Importing from Another Iterator
 
-You can import data from any iterator that implements the `GenericIterator` interface:
+You can import data from any iterator that extends `GenericIterator`:
 
 ```php
 <?php
@@ -136,11 +136,11 @@ After populating your dataset, you can save it to an XML file:
 <?php
 use ByJG\AnyDataset\Core\AnyDataset;
 
-$dataset = new AnyDataset();
+$dataset = new AnyDataset('data');
 $dataset->appendRow(['id' => 1, 'name' => 'John']);
 $dataset->appendRow(['id' => 2, 'name' => 'Mary']);
 
-// Save to the original file (if loaded from a file)
+// Save to the file given to the constructor (data.anydata.xml)
 $dataset->save();
 
 // Or save to a new file

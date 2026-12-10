@@ -49,6 +49,10 @@ class RowArray implements RowInterface
             return;
         }
 
+        if (!array_key_exists($name, $this->entity)) {
+            return;
+        }
+
         if (!is_array($this->entity[$name])) {
             if ($this->entity[$name] == $value) {
                 unset($this->entity[$name]);
@@ -66,6 +70,10 @@ class RowArray implements RowInterface
     #[Override]
     public function replace(string $name, mixed $oldValue, mixed $newValue): void
     {
+        if (!array_key_exists($name, $this->entity)) {
+            return;
+        }
+
         if (!is_array($this->entity[$name])) {
             $this->entity[$name] = $this->entity[$name] == $oldValue ? $newValue : $this->entity[$name];
             return;

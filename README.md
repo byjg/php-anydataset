@@ -94,16 +94,15 @@ foreach ($iterator as $row) {
 
 | Data Source Type      | Implementation         | Read/Write | Repository                                          |
 |-----------------------|------------------------|:----------:|-----------------------------------------------------|
-| **Core**              | AnyDataSet             |    R/W     | [Github](https://github.com/byjg/anydataset)        |
-| **Databases**         | DbDriverInterface      |    R/W     | [Github](https://github.com/byjg/anydataset-db)     |
-| **Arrays**            | ArrayDataSet           |     R      | [Github](https://github.com/byjg/anydataset-array)  |
-| **Text Files**        | TextFileDataSet        |     R      | [Github](https://github.com/byjg/anydataset-text)   |
-| **Fixed Width Files** | FixedTextFileDataSet   |     R      | [Github](https://github.com/byjg/anydataset-text)   |
-| **XML**               | XmlDataSet             |     R      | [Github](https://github.com/byjg/anydataset-xml)    |
-| **JSON**              | JSONDataSet            |     R      | [Github](https://github.com/byjg/anydataset-json)   |
-| **SparQL**            | SparQLDataSet          |     R      | [Github](https://github.com/byjg/anydataset-sparql) |
-| **NoSQL Document**    | NoSqlDocumentInterface |    R/W     | [Github](https://github.com/byjg/anydataset-nosql)  |
-| **NoSQL Key/Value**   | KeyValueInterface      |    R/W     | [Github](https://github.com/byjg/anydataset-nosql)  |
+| **Core**              | AnyDataset             |    R/W     | [Github](https://github.com/byjg/php-anydataset)        |
+| **Databases**         | DbDriverInterface      |    R/W     | [Github](https://github.com/byjg/php-anydataset-db)     |
+| **Text Files**        | TextFileDataset        |     R      | [Github](https://github.com/byjg/php-anydataset-text)   |
+| **Fixed Width Files** | FixedTextFileDataset   |     R      | [Github](https://github.com/byjg/php-anydataset-text)   |
+| **XML**               | XmlDataset             |     R      | [Github](https://github.com/byjg/php-anydataset-xml)    |
+| **JSON**              | JsonDataset            |     R      | [Github](https://github.com/byjg/php-anydataset-json)   |
+| **SparQL**            | SparQLDataset          |     R      | [Github](https://github.com/byjg/anydataset-sparql)     |
+| **NoSQL Document**    | NoSqlInterface         |    R/W     | [Github](https://github.com/byjg/php-anydataset-nosql)  |
+| **NoSQL Key/Value**   | KeyValueInterface      |    R/W     | [Github](https://github.com/byjg/php-anydataset-nosql)  |
 
 ## Example Code Snippets
 
@@ -132,7 +131,8 @@ $formatter->saveToFile("/path/to/file.xml"); // Save the XML Text to a file
 $json = (new JsonFormatter($anydataset->getIterator()))->toText();
 ```
 
-Both formatters accept a `GenericIterator` or a single `RowInterface`.
+Both formatters accept a `GenericIterator` or a single `RowInterface`. For a single row, the XML
+`raw()` returns the `<row>` element and `toText()` returns a document with `<row>` as its root.
 
 ## Running Tests
 

@@ -75,4 +75,26 @@ class RowValidatorTest extends TestCase
         $this->assertSame([], $validator->validate($this->row1));
         $this->assertSame(["Value should be 10, but 30 was found."], $validator->validate($this->row2));
     }
+
+    public function testSeveralRulesOnTheSameField()
+    {
+        $validator = RowValidator::getInstance()
+            ->requiredFields(["field1", "field2", "field3"])
+            ->numericFields(["field1", "field3"])
+            ->regexValidation("field2", '/^t/')
+            ->customValidation("field1", function($value) {
+                return $value != 10 ? "Value should be 10, but $value was found." : null;
+            });
+
+        $this->assertSame([], $validator->validate($this->row1));
+        $this->assertSame(
+            [
+                "Value should be 10, but 30 was found.",
+                "field2 is required",
+                "Regex expression for field2 doesn't match",
+                "field3 needs to be a number",
+            ],
+            $validator->validate($this->row2)
+        );
+    }
 }
